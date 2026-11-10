@@ -75,6 +75,22 @@ class TestFingerprint:
         expected = hashlib.sha256(b"sharedsk-abc").hexdigest()[:16]
         assert klog.caller_fingerprint("sk-abc") == expected
 
+    def test_server_start_sees_the_api_deploy_doc_salt_name(self, monkeypatch):
+        # Prod injects API_KEY_LOG_HASH_SALT: the start log must not say "unsalted".
+        import uvicorn
+
+        from koncile_mcp import http_server
+
+        monkeypatch.delenv("KONCILE_API_KEY_LOG_HASH_SALT", raising=False)
+        monkeypatch.setenv("API_KEY_LOG_HASH_SALT", "shared")
+        events = []
+        monkeypatch.setattr(http_server, "log_event", lambda e, **kw: events.append((e, kw)))
+        monkeypatch.setattr(http_server, "configure_logging", lambda: None)
+        monkeypatch.setattr(uvicorn, "run", lambda *a, **kw: None)
+        http_server.main()
+        assert events == [("server_start", events[0][1])]
+        assert events[0][1]["salt_configured"] is True
+
     def test_no_key_no_fingerprint(self):
         assert klog.caller_fingerprint(None) is None
 

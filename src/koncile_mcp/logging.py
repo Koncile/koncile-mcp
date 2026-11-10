@@ -97,11 +97,15 @@ def caller_fingerprint(api_key: str | None) -> str | None:
     """
     if not api_key:
         return None
+    return hashlib.sha256(f"{log_hash_salt()}{api_key}".encode()).hexdigest()[:16]
+
+
+def log_hash_salt() -> str:
+    """The fingerprint salt; empty when neither name is set."""
     # API_KEY_LOG_HASH_SALT is the name in the Api deploy doc (mcp-server-deploy.md).
-    salt = os.environ.get("KONCILE_API_KEY_LOG_HASH_SALT") or os.environ.get(
+    return os.environ.get("KONCILE_API_KEY_LOG_HASH_SALT") or os.environ.get(
         "API_KEY_LOG_HASH_SALT", ""
     )
-    return hashlib.sha256(f"{salt}{api_key}".encode()).hexdigest()[:16]
 
 
 def summarise_args(args: dict[str, Any] | None) -> dict[str, Any]:

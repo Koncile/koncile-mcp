@@ -18,7 +18,12 @@ from starlette.types import Receive, Scope, Send
 from koncile_mcp.client import KoncileClient
 from koncile_mcp.config import DEFAULT_API_URL, Config
 from koncile_mcp.instrumentation import dispatch
-from koncile_mcp.logging import caller_fingerprint, configure_logging, log_event
+from koncile_mcp.logging import (
+    caller_fingerprint,
+    configure_logging,
+    log_event,
+    log_hash_salt,
+)
 from koncile_mcp.server import SERVER_INSTRUCTIONS, tools_for
 
 # Per-request API key, set by auth middleware before tool handlers run.
@@ -133,7 +138,7 @@ def main() -> None:
         "server_start",
         transport="http",
         api_url=os.environ.get("KONCILE_API_URL", DEFAULT_API_URL),
-        salt_configured=bool(os.environ.get("KONCILE_API_KEY_LOG_HASH_SALT")),
+        salt_configured=bool(log_hash_salt()),
     )
 
     app = create_http_app()
